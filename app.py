@@ -1,0 +1,100 @@
+import streamlit as st
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+from retriever.vector_store import retrieve_relevant
+from llm.prompt_engineering import augment_prompt, classify_query_type, extract_sentiment
+from llm.openai_chat import generate_chat_response
+
+# Streamlit UI setup
+st.set_page_config(page_title="Medical Assistant Chatbot", layout="centered")
+st.title("🩺 Medical Assistant Chatbot")
+st.write("Ask questions based on your medical history and external medical knowledge.")
+
+# Session state for chat history
+if "chat_history" not in st.session_state:
+	st.session_state.chat_history = []
+
+if "response_history" not in st.session_state:
+	st.session_state.response_history = []
+
+if "user_query_final" not in st.session_state:
+	st.session_state.user_query_final = ""
+
+# User selection (simulate multiple patients)
+user_id = st.selectbox("Select Patient Profile", ["user_001", "user_002", "user_003"])
+
+
+def submit_query():
+	"""Submit the query and process it."""
+	if "temp_user_query" in st.session_state and st.session_state.temp_user_query:
+		st.session_state.user_query_final = st.session_state.temp_user_query
+		st.session_state.temp_user_query = ""
+
+
+# Input field for user query
+query_submitted = st.text_input(
+	"What would you like to ask?",
+	placeholder="e.g., Why is my sugar still high?",
+	key="temp_user_query",
+	label_visibility="visible",
+	on_change=submit_query,
+)
+
+# Clear history button
+if st.button("Reset Conversation"):
+	st.session_state.chat_history = []
+	st.session_state.response_history = []
+	st.session_state.user_query_final = ""
+	st.rerun()
+
+# Process the final user query
+if st.session_state.user_query_final:
+	current_query = st.session_state.user_query_final
+
+	# Step 1: Analyze user intent
+	query_type = classify_query_type(current_query)
+	sentiment = extract_sentiment(current_query)
+
+	# Step 2: Retrieve context (internal + external)
+	internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)
+	external_docs = retrieve_relevant(current_query, namespace="external_medical_knowledge", k=2)
+	full_context = internal_docs + external_docs
+
+	# Step 3: Construct prompt for GPT-4
+	final_prompt = augment_prompt(current_query, full_context, sentiment, query_type)
+	print(final_prompt)
+	# Step 4: Generate response using history
+	with st.spinner("Generating response..."):
+		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
+
+	# Save interaction
+	st.session_state.chat_history.append({"role": "user", "content": final_prompt})
+	st.session_state.chat_history.append({"role": "assistant", "content": response})
+	st.session_state.response_history.append((current_query, response, full_context))
+
+	# Clear the final query to avoid reprocessing
+	st.session_state.user_query_final = ""
+	# Clear the input field
+	st.session_state.user_query = ""
+	st.rerun()
+
+# Display conversation history
+if st.session_state.response_history:
+	st.subheader("💬 Chat History")
+	for i, (question, answer, context) in enumerate(reversed(st.session_state.response_history)):
+		with st.container():
+			st.markdown(
+				f"<div style='background-color:#1f2937; color:#ffffff; padding:10px; border-radius:8px;'><strong>User:</strong> {question}</div>",
+				unsafe_allow_html=True
+			)
+			st.markdown(
+				f"<div style='background-color:#374151; color:#d1fae5; padding:10px; border-radius:8px; margin-top:5px;'><strong>Assistant:</strong> {answer}</div>",
+				unsafe_allow_html=True
+			)
+			with st.expander("Context Used", expanded=False):
+				for doc in context:
+					st.markdown(f"- {doc}")
+			st.markdown("---")

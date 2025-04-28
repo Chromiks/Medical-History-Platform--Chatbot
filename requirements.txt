@@ -1,0 +1,14 @@
+chromadb
+streamlit
+openai
+sentence-transformers
+
+torch
+torchvision
+torchaudio
+
+scikit-learn
+pandas
+numpy
+
+python-dotenv
