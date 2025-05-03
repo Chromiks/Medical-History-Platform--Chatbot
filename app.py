@@ -1,3 +1,9 @@
+import sys
+
+# Exclude torch.classes from module path inspection
+if "torch.classes" in sys.modules:
+	del sys.modules["torch.classes"]
+
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -14,6 +20,9 @@ st.title("🩺 Medical Assistant Chatbot")
 st.write("Ask questions based on your medical history and external medical knowledge.")
 
 # Session state for chat history
+if "user_query_history" not in st.session_state:
+	st.session_state.user_query_history = []
+
 if "chat_history" not in st.session_state:
 	st.session_state.chat_history = []
 
@@ -32,6 +41,7 @@ def submit_query():
 	if "temp_user_query" in st.session_state and st.session_state.temp_user_query:
 		st.session_state.user_query_final = st.session_state.temp_user_query
 		st.session_state.temp_user_query = ""
+		st.session_state.user_query_history.append(st.session_state.user_query_final)
 
 
 # Input field for user query
@@ -47,6 +57,7 @@ query_submitted = st.text_input(
 if st.button("Reset Conversation"):
 	st.session_state.chat_history = []
 	st.session_state.response_history = []
+	st.session_state.user_query_history = []
 	st.session_state.user_query_final = ""
 	st.rerun()
 
@@ -56,16 +67,16 @@ if st.session_state.user_query_final:
 
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
-	sentiment = extract_sentiment(current_query)
+	sentiment = extract_sentiment(st.session_state.user_query_history)
 
 	# Step 2: Retrieve context (internal + external)
 	internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)
-	external_docs = retrieve_relevant(current_query, namespace="external_medical_knowledge", k=2)
+	external_docs = retrieve_relevant(current_query, "external_who_guidelines", k=5)
 	full_context = internal_docs + external_docs
 
 	# Step 3: Construct prompt for GPT-4
 	final_prompt = augment_prompt(current_query, full_context, sentiment, query_type)
-	print(final_prompt)
+	# print(final_prompt)
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)

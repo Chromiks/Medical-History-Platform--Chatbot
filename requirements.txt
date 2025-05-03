@@ -1,14 +1,16 @@
-chromadb
-streamlit
-openai
-sentence-transformers
+chromadb~=1.0.5
+streamlit~=1.44.1
+openai~=1.75.0
+sentence-transformers~=4.1.0
 
-torch
-torchvision
-torchaudio
+torch~=2.6.0+cu118
+torchvision~=2.6.0+cu118
+torchaudio~=2.6.0+cu118
 
 scikit-learn
 pandas
 numpy
 
-python-dotenv
+python-dotenv~=1.1.0
+requests~=2.32.3
+markitdown~=0.1.1
