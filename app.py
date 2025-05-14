@@ -21,7 +21,7 @@ st.write("Ask questions based on your medical history and external medical knowl
 
 # Session state for chat history
 if "user_query_history" not in st.session_state:
-	st.session_state.user_query_history = []
+	st.session_state.user_query_history = [ ]
 
 if "chat_history" not in st.session_state:
 	st.session_state.chat_history = []
@@ -67,7 +67,8 @@ if st.session_state.user_query_final:
 
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
-	sentiment = extract_sentiment(st.session_state.user_query_history)
+	sentiment, score, empathy = extract_sentiment(st.session_state.user_query_history)
+	print(sentiment, score, empathy)
 
 	# Step 2: Retrieve context (internal + external)
 	internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)

@@ -2,15 +2,15 @@ import os
 
 import chromadb
 from dotenv import load_dotenv
+from config import CHROMA_DB_PATH
+
 
 from embeddings.embed_utils import embed_passage, embed_query
 
 load_dotenv()
 
 # Initialize ChromaDB client
-chroma_client = chromadb.PersistentClient(path=os.getenv("CHROMA_DB_PATH"))
-
-
+chroma_client =  chromadb.PersistentClient(path= CHROMA_DB_PATH)
 def index_documents(docs, namespace="default"):
 	"""
 	Index a list of documents into a ChromaDB collection.

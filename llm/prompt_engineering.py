@@ -1,5 +1,5 @@
 # llm/prompt_engineering.py
-
+from .sentiment.session_analysis import aggregate_session_emotions, decide_empathy
 def augment_prompt(user_input, retrieved_docs, sentiment, query_type):
 	"""
 	Constructs a prompt using retrieved documents, sentiment, query type, and user input.
@@ -40,7 +40,18 @@ def classify_query_type(user_input):
 	return "Q/A"  # Placeholder for actual classification logic
 
 def extract_sentiment(user_input):
-	"""
-	Extracts sentiment from user input.
-	"""
-	return {"label": "NEUTRAL", "score": 0.5}  # Placeholder for actual sentiment analysis logic
+	session_probs = aggregate_session_emotions(user_input, 0.4, 0.4)
+	dominant_emotion, score, empathy, second_dominant_emotion, second_dominant_score = decide_empathy(session_probs, 0.6)
+	print(f"Dominant Emotion: {dominant_emotion} ({score:.3f})")
+	print(f"Second Dominant Emotion: {second_dominant_emotion} ({second_dominant_score:.3f})")
+	print(f"Empathy Triggered? {empathy}")
+	return {"label": dominant_emotion, "score": score, "empathy": empathy}  # placeholder for actual sentiment analysis logic
+
+print(extract_sentiment( [
+		"Look at these results and outline anything that might be wrong.",
+		"My Grandmother did have thyroid issues, what should I do now",
+		"Are there any symptoms I should be looking out for.",
+		"Most days I just feel like I'm failing somehow",
+		"I got the call about my latest scans.They said you'd explain it to me. I’ve been scared out of my mind since yesterday",
+		"Changes? What kind of changes"
+	]))
