@@ -1,37 +1,72 @@
 # llm/prompt_engineering.py
 from .sentiment.session_analysis import aggregate_session_emotions, decide_empathy
-def augment_prompt(user_input, retrieved_docs, sentiment, query_type):
+def augment_prompt(user_input, retrieved_docs, sentiment, query_type, reasoning):
 	"""
-	Constructs a prompt using retrieved documents, sentiment, query type, and user input.
+	Constructs a prompt using retrieved documents, sentiment, query type, and user input,
+	with structured reasoning and instructions for analysis.
 	"""
+
 	# Combine documents into context
 	context = "\n".join(retrieved_docs)
 
 	# Tone instructions based on sentiment
 	tone_map = {
-		"POSITIVE": "Respond clearly and supportively.",
-		"NEGATIVE": "Respond with empathy and reassurance.",
-		"NEUTRAL": "Respond professionally and helpfully.",
+		"POSITIVE": "Maintain a clear and supportive tone.",
+		"NEGATIVE": "Use an empathetic and reassuring tone.",
+		"NEUTRAL": "Use a professional and informative tone.",
 	}
-	tone_instruction = tone_map.get(sentiment["label"].upper(), "Respond professionally.")
+	tone_instruction = tone_map.get(sentiment["label"].upper(), "Use a professional tone.")
 
-	prompt = f"""
-You are a medical assistant helping a patient based on their history and medical knowledge.
+	if reasoning:
+		prompt = f"""
+	You are a helpful and knowledgeable medical assistant. Your job is to assist a patient using the information provided from their medical history and relevant external knowledge.
 
-Context:
-{context}
+	Analyze the provided context and do the following:
+	1. List any medically relevant details about the patient or case found in the context.
+	2. Based on these details, think step-by-step and explain the condition or answer the user's question in a clear and logical manner.
+	3. If appropriate, suggest any next actions or recommendations the user should consider.
+	4. If the context does not provide enough information, state that explicitly.
 
-Sentiment: {sentiment['label']} ({sentiment['score']:.2f})
-Query Type: {query_type}
-Tone: {tone_instruction}
+	Always respond in the following order:
+	- Relevant Patient Details (if available)
+	- Step-by-Step Reasoning
+	- Suggested Actions (if applicable)
 
-User Question:
-{user_input}
+	Use the tone specified.
 
-Answer the user clearly and concisely, based on the context above. If unsure, say so.
-    """.strip()
+	---
+	Context:
+	{context}
+
+	Sentiment: {sentiment['label']} ({sentiment['score']:.2f})
+	Query Type: {query_type}
+	Tone: {tone_instruction}
+	---
+
+	User Question:
+	{user_input}
+
+	Response:
+		""".strip()
+	else:
+		prompt = f"""
+	You are a medical assistant helping a patient based on their history and medical knowledge.
+
+	Context:
+	{context}
+
+	Sentiment: {sentiment['label']} ({sentiment['score']:.2f})
+	Query Type: {query_type}
+	Tone: {tone_instruction}
+
+	User Question:
+	{user_input}
+
+	Answer the user clearly and concisely, based on the context above. If unsure, say so.
+    	""".strip()
 
 	return prompt
+
 
 def classify_query_type(user_input):
 	"""
