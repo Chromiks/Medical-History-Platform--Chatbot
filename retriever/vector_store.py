@@ -48,7 +48,7 @@ def retrieve_relevant(query, namespace="default", k=3):
 	"""
 	# Embed the query
 	query_embedding = embed_query(query)
-	collection = chroma_client.get_collection(namespace)
+	collection = chroma_client.get_or_create_collection(namespace)
 
 	results = collection.query(
 		query_embeddings=[query_embedding],
@@ -56,5 +56,12 @@ def retrieve_relevant(query, namespace="default", k=3):
 	)
 
 	if results["documents"] and results["documents"][0]:
-		return results["documents"][0]
+		return [
+			{
+				"text": results["documents"][0][i],
+				"metadata": results["metadatas"][0][i]
+			}
+			for i in range(len(results["documents"][0]))
+		]
 	return []
+
