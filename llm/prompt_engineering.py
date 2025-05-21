@@ -84,12 +84,3 @@ def extract_sentiment(user_input):
 	print(f"Second Dominant Emotion: {second_dominant_emotion} ({second_dominant_score:.3f})")
 	print(f"Empathy Triggered? {empathy}")
 	return {"label": dominant_emotion, "score": score, "empathy": empathy}  # placeholder for actual sentiment analysis logic
-
-print(extract_sentiment( [
-		"Look at these results and outline anything that might be wrong.",
-		"My Grandmother did have thyroid issues, what should I do now",
-		"Are there any symptoms I should be looking out for.",
-		"Most days I just feel like I'm failing somehow",
-		"I got the call about my latest scans.They said you'd explain it to me. I’ve been scared out of my mind since yesterday",
-		"Changes? What kind of changes"
-	]))

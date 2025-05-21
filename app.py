@@ -10,17 +10,11 @@ class DummyModule:
 
 
 sys.modules["torch.classes"] = DummyModule()
-from model_loader.load_models import load_all_models
-from reasoning.lime_analysis import get_lime_explanation, explain_with_lime_and_llm
 
-# Exclude torch.classes from module path inspection
-if "torch.classes" in sys.modules:
-    del sys.modules["torch.classes"]
+from model_loader.load_models import load_all_models
 
 import streamlit as st
 from dotenv import load_dotenv
-
-from data.patient_records.mock_data import patient_data
 
 # Load environment variables
 load_dotenv()
@@ -102,7 +96,7 @@ if st.session_state.user_query_final:
 	full_context = internal_docs + external_docs
 
 	# Step 3: Construct prompt for GPT-4
-	final_prompt = augment_prompt(current_query, full_context, sentiment, query_type, reasoning)
+	final_prompt = augment_prompt(current_query, full_context, sentiment, empathy, query_type, reasoning)
 	# print(final_prompt)
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
