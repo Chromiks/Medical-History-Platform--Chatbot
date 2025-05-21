@@ -1,15 +1,22 @@
+import types
+
 __import__('pysqlite3')
 import sys
 
 sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 
+import os
+
+if not os.path.exists("init_done.flag"):
+	os.system("python scripts/downloadWHO.py")
+	os.system("python scripts/load_who_guidelines.py")
+	os.system("python scripts/index_data.py")
+
+	# Create a flag file to indicate initialization is done
+	open("init_done.flag", "w").close()
 
 # Patch torch.classes to avoid Streamlit inspection errors
-class DummyModule:
-	pass
-
-
-sys.modules["torch.classes"] = DummyModule()
+sys.modules["torch.classes"] = types.ModuleType("torch.classes")
 
 from model_loader.load_models import load_all_models
 

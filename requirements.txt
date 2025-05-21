@@ -16,3 +16,4 @@ requests
 markitdown
 transformers[sentencepiece]
 lime
+fitz
