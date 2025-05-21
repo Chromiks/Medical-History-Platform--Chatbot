@@ -14,5 +14,5 @@ numpy
 python-dotenv
 requests
 markitdown
-transformers
+transformers[sentencepiece]
 lime
