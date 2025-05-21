@@ -1,6 +1,6 @@
 # llm/prompt_engineering.py
 from .sentiment.session_analysis import aggregate_session_emotions, decide_empathy
-def augment_prompt(user_input, retrieved_docs, sentiment, query_type, reasoning):
+def augment_prompt(user_input, retrieved_docs, sentiment, empathy, query_type, reasoning):
 	"""
 	Constructs a prompt using retrieved documents, sentiment, query type, and user input,
 	with structured reasoning and instructions for analysis.
@@ -8,15 +8,18 @@ def augment_prompt(user_input, retrieved_docs, sentiment, query_type, reasoning)
 
 	# Combine documents into context
 	context = "\n".join(retrieved_docs)
-
 	# Tone instructions based on sentiment
-	tone_map = {
-		"POSITIVE": "Maintain a clear and supportive tone.",
-		"NEGATIVE": "Use an empathetic and reassuring tone.",
-		"NEUTRAL": "Use a professional and informative tone.",
-	}
-	tone_instruction = tone_map.get(sentiment["label"].upper(), "Use a professional tone.")
+	if empathy["empathy"]:
+		tone_map = {
+			"sadness": "Speak gently, acknowledge the user's feelings, and offer emotional support. help them feel understood.",
+			"fear": "Be calming and reassuring. Help reduce anxiety and offer clear next steps.",
+			"anger": "Remain calm and respectful. Show understanding and offer constructive help. Avoid escalating the situation.",
+		}
+		tone_instruction = tone_map.get(sentiment["label"].upper(), "Use a professional tone.")
+	else:
+		tone_instruction = "Use a professional and informative tone and maintain a clear and supportive tone."
 
+	# Reasoning instructions
 	if reasoning:
 		prompt = f"""
 	You are a helpful and knowledgeable medical assistant. Your job is to assist a patient using the information provided from their medical history and relevant external knowledge.
