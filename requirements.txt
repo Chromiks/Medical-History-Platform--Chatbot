@@ -1,4 +1,6 @@
 chromadb
+pysqlite3-binary
+
 streamlit
 openai
 sentence-transformers
