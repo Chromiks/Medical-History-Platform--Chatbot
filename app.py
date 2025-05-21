@@ -1,6 +1,15 @@
+__import__('pysqlite3')
 import sys
 
-from llm.sentiment.config import id2label
+sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
+
+
+# Patch torch.classes to avoid Streamlit inspection errors
+class DummyModule:
+	pass
+
+
+sys.modules["torch.classes"] = DummyModule()
 from model_loader.load_models import load_all_models
 from reasoning.lime_analysis import get_lime_explanation, explain_with_lime_and_llm
 
@@ -20,7 +29,7 @@ from retriever.vector_store import retrieve_relevant
 from llm.prompt_engineering import augment_prompt, classify_query_type, extract_sentiment
 from llm.openai_chat import generate_chat_response
 
-emotion_tokenizer, emotion_classifier , lime_model, lime_tokenizer = load_all_models()
+emotion_tokenizer, emotion_classifier, lime_model, lime_tokenizer = load_all_models()
 # Streamlit UI setup
 st.set_page_config(page_title="Medical Assistant Chatbot", layout="centered")
 st.title("🩺 Medical Assistant Chatbot")
@@ -28,88 +37,87 @@ st.write("Ask questions based on your medical history and external medical knowl
 
 # Session state for chat history
 if "user_query_history" not in st.session_state:
-    st.session_state.user_query_history = [ ]
+	st.session_state.user_query_history = []
 
 if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
+	st.session_state.chat_history = []
 
 if "response_history" not in st.session_state:
-    st.session_state.response_history = []
+	st.session_state.response_history = []
 
 if "user_query_final" not in st.session_state:
-    st.session_state.user_query_final = ""
+	st.session_state.user_query_final = ""
 
 # User selection (simulate multiple patients)
 user_id = st.selectbox("Select Patient Profile", ["user_001", "user_002", "user_003"])
 
 
 def submit_query():
-    """Submit the query and process it."""
-    if "temp_user_query" in st.session_state and st.session_state.temp_user_query:
-        st.session_state.user_query_final = st.session_state.temp_user_query
-        st.session_state.temp_user_query = ""
-        st.session_state.user_query_history.append(st.session_state.user_query_final)
+	"""Submit the query and process it."""
+	if "temp_user_query" in st.session_state and st.session_state.temp_user_query:
+		st.session_state.user_query_final = st.session_state.temp_user_query
+		st.session_state.temp_user_query = ""
+		st.session_state.user_query_history.append(st.session_state.user_query_final)
 
 
 # Input field for user query
 query_submitted = st.text_input(
-    "What would you like to ask?",
-    placeholder="e.g., Why is my sugar still high?",
-    key="temp_user_query",
-    label_visibility="visible",
-    on_change=submit_query,
+	"What would you like to ask?",
+	placeholder="e.g., Why is my sugar still high?",
+	key="temp_user_query",
+	label_visibility="visible",
+	on_change=submit_query,
 )
 
 # Clear history button
 if st.button("Reset Conversation"):
-    st.session_state.chat_history = []
-    st.session_state.response_history = []
-    st.session_state.user_query_history = []
-    st.session_state.user_query_final = ""
-    st.rerun()
+	st.session_state.chat_history = []
+	st.session_state.response_history = []
+	st.session_state.user_query_history = []
+	st.session_state.user_query_final = ""
+	st.rerun()
 
 if "reasoning_active" not in st.session_state:
-    st.session_state.reasoning_active = False
+	st.session_state.reasoning_active = False
 
 # Display toggle button with dynamic label
 button_label = "Reasoning: ✅" if st.session_state.reasoning_active else "Reasoning: ❌"
 if st.button(button_label):
-    st.session_state.reasoning_active = not st.session_state.reasoning_active
-    st.rerun()
+	st.session_state.reasoning_active = not st.session_state.reasoning_active
+	st.rerun()
 
 # Process the final user query
 if st.session_state.user_query_final:
-    current_query = st.session_state.user_query_final
+	current_query = st.session_state.user_query_final
 
-    # Step 1: Analyze user intent
-    query_type = classify_query_type(current_query)
-    sentiment, score, empathy = extract_sentiment(st.session_state.user_query_history)
-    print(sentiment, score, empathy)
-    reasoning = st.session_state.reasoning_active
+	# Step 1: Analyze user intent
+	query_type = classify_query_type(current_query)
+	sentiment, score, empathy = extract_sentiment(st.session_state.user_query_history)
+	print(sentiment, score, empathy)
+	reasoning = st.session_state.reasoning_active
 
+	# Step 2: Retrieve context (internal + external)
+	internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)
+	external_docs = retrieve_relevant(current_query, "external_who_guidelines", k=5)
+	full_context = internal_docs + external_docs
 
-    # Step 2: Retrieve context (internal + external)
-    internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)
-    external_docs = retrieve_relevant(current_query, "external_who_guidelines", k=5)
-    full_context = internal_docs + external_docs
+	# Step 3: Construct prompt for GPT-4
+	final_prompt = augment_prompt(current_query, full_context, sentiment, query_type, reasoning)
+	# print(final_prompt)
+	# Step 4: Generate response using history
+	with st.spinner("Generating response..."):
+		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
 
-    # Step 3: Construct prompt for GPT-4
-    final_prompt = augment_prompt(current_query, full_context, sentiment, empathy,query_type, reasoning)
-    # print(final_prompt)
-    # Step 4: Generate response using history
-    with st.spinner("Generating response..."):
-        response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
+	# Save interaction
+	st.session_state.chat_history.append({"role": "user", "content": final_prompt})
+	st.session_state.chat_history.append({"role": "assistant", "content": response})
+	st.session_state.response_history.append((current_query, response, full_context))
 
-    # Save interaction
-    st.session_state.chat_history.append({"role": "user", "content": final_prompt})
-    st.session_state.chat_history.append({"role": "assistant", "content": response})
-    st.session_state.response_history.append((current_query, response, full_context))
-
-    # Clear the final query to avoid reprocessing
-    st.session_state.user_query_final = ""
-    # Clear the input field
-    st.session_state.user_query = ""
-    st.rerun()
+	# Clear the final query to avoid reprocessing
+	st.session_state.user_query_final = ""
+	# Clear the input field
+	st.session_state.user_query = ""
+	st.rerun()
 
 # Display conversation history
 if st.session_state.response_history:
