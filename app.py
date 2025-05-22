@@ -1,7 +1,7 @@
 import types
 
 __import__('pysqlite3')
-import sys
+import sys, subprocess
 
 sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 
@@ -9,9 +9,9 @@ import os
 
 if not os.path.exists("init_done.flag"):
 	print("Initializing the database and downloading WHO guidelines...")
-	os.system("python scripts/downloadWHO.py")
-	os.system("python scripts/load_who_guidelines.py")
-	os.system("python scripts/index_data.py")
+	subprocess.run([sys.executable, "scripts/downloadWHO.py"], check=True)
+	subprocess.run([sys.executable, "scripts/load_who_guidelines.py"], check=True)
+	subprocess.run([sys.executable, "scripts/index_data.py"], check=True)
 
 	# Create a flag file to indicate initialization is done
 	open("init_done.flag", "w").close()
