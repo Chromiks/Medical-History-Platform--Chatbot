@@ -1,3 +1,10 @@
+# Add project root to sys.path
+import sys
+
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
 from data.patient_records.mock_data import patient_data
 from retriever.vector_store import index_documents
 

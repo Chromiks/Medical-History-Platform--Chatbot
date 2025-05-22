@@ -8,6 +8,7 @@ sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 import os
 
 if not os.path.exists("init_done.flag"):
+	print("Initializing the database and downloading WHO guidelines...")
 	os.system("python scripts/downloadWHO.py")
 	os.system("python scripts/load_who_guidelines.py")
 	os.system("python scripts/index_data.py")
@@ -93,8 +94,8 @@ if st.session_state.user_query_final:
 
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
-	sentiment, score, empathy = extract_sentiment(st.session_state.user_query_history)
-	print(sentiment, score, empathy)
+	sentiment = extract_sentiment(st.session_state.user_query_history)
+	print(sentiment["label"], sentiment["score"], sentiment["empathy"])
 	reasoning = st.session_state.reasoning_active
 
 	# Step 2: Retrieve context (internal + external)
@@ -103,7 +104,7 @@ if st.session_state.user_query_final:
 	full_context = internal_docs + external_docs
 
 	# Step 3: Construct prompt for GPT-4
-	final_prompt = augment_prompt(current_query, full_context, sentiment, empathy, query_type, reasoning)
+	final_prompt = augment_prompt(current_query, full_context, sentiment["label"], sentiment["score"], sentiment["empathy"], query_type, reasoning)
 	# print(final_prompt)
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
