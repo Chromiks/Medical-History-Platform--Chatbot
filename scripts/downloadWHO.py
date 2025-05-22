@@ -17,7 +17,7 @@ import time
 from requests.exceptions import RequestException
 
 
-def download_pdf(url, save_dir, max_retries=3, delay=5):
+def download_pdf(url, save_dir, max_retries=10, delay=5):
 	filename = os.path.join(save_dir, url.split("/")[-1])
 	basename = os.path.basename(filename)
 	if os.path.exists(filename):
