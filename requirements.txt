@@ -17,3 +17,6 @@ markitdown
 transformers[sentencepiece]
 lime
 PyMuPDF
+
+boto3
+botocore
