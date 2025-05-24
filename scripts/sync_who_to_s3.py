@@ -3,12 +3,11 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from dotenv import load_dotenv
-
 
 import boto3
 import requests
 from botocore.exceptions import ClientError
+from dotenv import load_dotenv
 
 # Add project root to sys.path so we can import init_db, save_url
 sys.path.append(str(Path(__file__).resolve().parent.parent))
@@ -20,6 +19,9 @@ load_dotenv()
 # Configuration via environment variables
 S3_BUCKET = os.getenv("WHO_S3_BUCKET")
 AWS_REGION = os.getenv("AWS_REGION", "eu-north-1")
+AWS_ACCESS_KEY_ID = os.getenv("WHO_S3_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.getenv("WHO_S3_SECRET_ACCESS_KEY")
+
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -72,7 +74,11 @@ def main():
 		# add more as needed
 	]
 
-	s3 = boto3.client('s3', region_name=AWS_REGION)
+	s3 = boto3.client(
+		's3',
+		region_name=AWS_REGION,
+		aws_access_key_id=AWS_ACCESS_KEY_ID,
+		aws_secret_access_key=AWS_SECRET_ACCESS_KEY)
 	# Ensure bucket exists
 	try:
 		s3.head_bucket(Bucket=S3_BUCKET)

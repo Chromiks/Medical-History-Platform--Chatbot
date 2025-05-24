@@ -10,8 +10,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configuration
+# Configuration via environment variables
 S3_BUCKET = os.getenv("WHO_S3_BUCKET")
 AWS_REGION = os.getenv("AWS_REGION", "eu-north-1")
+AWS_ACCESS_KEY_ID = os.getenv("WHO_S3_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.getenv("WHO_S3_SECRET_ACCESS_KEY")
+
 BASE_DIR = Path(__file__).resolve().parent
 SAVE_DIR = BASE_DIR.parent / "data" / "who"
 
@@ -34,7 +38,11 @@ def main():
 		print("Please set WHO_S3_BUCKET environment variable.")
 		sys.exit(1)
 
-	s3 = boto3.client('s3', region_name=AWS_REGION)
+	s3 = boto3.client(
+		's3',
+		region_name=AWS_REGION,
+		aws_access_key_id=AWS_ACCESS_KEY_ID,
+		aws_secret_access_key=AWS_SECRET_ACCESS_KEY)
 	# List objects in bucket
 	paginator = s3.get_paginator('list_objects_v2')
 	pages = paginator.paginate(Bucket=S3_BUCKET)
