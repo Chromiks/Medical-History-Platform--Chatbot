@@ -11,6 +11,7 @@ if not os.path.exists("init_done.flag"):
 	print("Initializing the database and downloading WHO guidelines...")
 	subprocess.run([sys.executable, "scripts/sync_who_to_s3.py"], check=True)
 	subprocess.run([sys.executable, "scripts/download_who_from_s3.py"], check=True)
+	subprocess.run([sys.executable, "scripts/index_who_guidelines.py"], check=True)
 	subprocess.run([sys.executable, "scripts/index_data.py"], check=True)
 
 	# Create a flag file to indicate initialization is done
