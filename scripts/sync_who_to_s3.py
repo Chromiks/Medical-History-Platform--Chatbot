@@ -33,6 +33,7 @@ def upload_to_s3(url, bucket, s3_client, max_retries=3, delay=5):
 	# Check existence
 	try:
 		s3_client.head_object(Bucket=bucket, Key=key)
+		save_url(key, url)
 		print(f"✅ Already in S3: s3://{bucket}/{key}")
 		return
 	except ClientError as e:
