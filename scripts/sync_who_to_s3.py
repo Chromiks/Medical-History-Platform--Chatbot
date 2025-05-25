@@ -10,7 +10,7 @@ from botocore.exceptions import ClientError
 from dotenv import load_dotenv
 
 # Add project root to sys.path so we can import init_db, save_url
-sys.path.append(str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 from data.metadata.db_utils import init_db, save_url
 
 # Load environment variables from `.env`
