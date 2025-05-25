@@ -154,7 +154,7 @@ if st.session_state.user_query_final:
 	# Save interaction
 	st.session_state.chat_history.append({"role": "user", "content": final_prompt})
 	st.session_state.chat_history.append({"role": "assistant", "content": response})
-	st.session_state.response_history.append((current_query, response, full_context))
+	st.session_state.response_history.append((current_query, response, explainable_response, full_context))
 
 	# Clear the final query to avoid reprocessing
 	st.session_state.user_query_final = ""
@@ -165,7 +165,7 @@ if st.session_state.user_query_final:
 # Display conversation history
 if st.session_state.response_history:
 	st.subheader("💬 Chat History")
-	for i, (question, answer, context) in enumerate(reversed(st.session_state.response_history)):
+	for i, (question, answer, explanation, context) in enumerate(reversed(st.session_state.response_history)):
 		with st.container():
 			st.markdown(
 				f"<div style='background-color:#1f2937; color:#ffffff; padding:10px; border-radius:8px;'><strong>User:</strong> {question}</div>",
@@ -173,6 +173,10 @@ if st.session_state.response_history:
 			)
 			st.markdown(
 				f"<div style='background-color:#374151; color:#d1fae5; padding:10px; border-radius:8px; margin-top:5px;'><strong>Assistant:</strong> {answer}</div>",
+				unsafe_allow_html=True
+			)
+			st.markdown(
+				f"<div style='background-color:#374151; color:#d1fae5; padding:10px; border-radius:8px; margin-top:5px;'><strong>Explanation:</strong> {explanation}</div>",
 				unsafe_allow_html=True
 			)
 			with st.expander("Context Used", expanded=False):
