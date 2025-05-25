@@ -99,8 +99,8 @@ if st.session_state.user_query_final:
 
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
-	sentiment, current_sentiment = extract_sentiment(st.session_state.user_query_history)
-	print(sentiment["label"], sentiment["score"], sentiment["empathy"], current_sentiment)
+	sentiment = extract_sentiment(st.session_state.user_query_history)
+	print(sentiment["label"], sentiment["score"], sentiment["empathy"], sentiment["current_sentiment"])
 	reasoning = st.session_state.reasoning_active
 
 	# Step 2: Retrieve context (internal + external)
@@ -122,7 +122,7 @@ if st.session_state.user_query_final:
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
 		if reasoning:
 			explainable_response = generate_explainable_response(sentiment["label"], sentiment["score"],
-			                                                     sentiment["empathy"], current_sentiment, current_query,
+			                                                     sentiment["empathy"], sentiment["current_sentiment"], current_query,
 			                                                     external_docs, internal_docs, lime_explanation,
 			                                                     technical, explainable_response_model,
 			                                                     explainable_response_tokenizer)
