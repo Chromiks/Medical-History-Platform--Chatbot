@@ -3,22 +3,22 @@ from .sentiment.config import id2label
 from .sentiment.fusion import predict_emotion_and_confidence_comet
 from .sentiment.session_analysis import aggregate_session_emotions, decide_empathy
 import numpy as np
-def augment_prompt(user_input, retrieved_docs, sentiment, empathy, query_type, reasoning):
+def augment_prompt(user_input, retrieved_docs, sentiment, score, empathy, query_type, reasoning):
 	"""
 	Constructs a prompt using retrieved documents, sentiment, query type, and user input,
 	with structured reasoning and instructions for analysis.
 	"""
 
 	# Combine documents into context
-	context = "\n".join(retrieved_docs)
+	context = "\n".join(doc["text"] for doc in retrieved_docs)
 	# Tone instructions based on sentiment
-	if empathy["empathy"]:
+	if empathy:
 		tone_map = {
 			"sadness": "Speak gently, acknowledge the user's feelings, and offer emotional support. help them feel understood.",
 			"fear": "Be calming and reassuring. Help reduce anxiety and offer clear next steps.",
 			"anger": "Remain calm and respectful. Show understanding and offer constructive help. Avoid escalating the situation.",
 		}
-		tone_instruction = tone_map.get(sentiment["label"].upper(), "Use a professional tone.")
+		tone_instruction = tone_map.get(sentiment.upper(), "Use a professional tone.")
 	else:
 		tone_instruction = "Use a professional and informative tone and maintain a clear and supportive tone."
 
@@ -44,7 +44,7 @@ def augment_prompt(user_input, retrieved_docs, sentiment, empathy, query_type, r
 	Context:
 	{context}
 
-	Sentiment: {sentiment['label']} ({sentiment['score']:.2f})
+	Sentiment: {sentiment} ({score})
 	Query Type: {query_type}
 	Tone: {tone_instruction}
 	---
@@ -61,7 +61,7 @@ def augment_prompt(user_input, retrieved_docs, sentiment, empathy, query_type, r
 	Context:
 	{context}
 
-	Sentiment: {sentiment['label']} ({sentiment['score']:.2f})
+	Sentiment: {sentiment} ({score})
 	Query Type: {query_type}
 	Tone: {tone_instruction}
 
@@ -93,5 +93,7 @@ def extract_sentiment(user_input):
 	print(f"Dominant Emotion: {dominant_emotion} ({score:.3f})")
 	print(f"Second Dominant Emotion: {second_dominant_emotion} ({second_dominant_score:.3f})")
 	print(f"Empathy Triggered? {empathy}")
+	print(f"Current Sentiment (most recent message): {current_sentiment}")
+
 	print(f"Current Sentiment (most recent message): {current_sentiment}")
 	return {"label": dominant_emotion, "score": score, "empathy": empathy,  "current_sentiment": current_sentiment }  # placeholder for actual sentiment analysis logic

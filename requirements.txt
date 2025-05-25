@@ -13,7 +13,10 @@ numpy
 
 python-dotenv
 requests
-markitdown
+markitdown[all]
 transformers[sentencepiece]
 lime
-fitz
+PyMuPDF
+
+boto3
+botocore
