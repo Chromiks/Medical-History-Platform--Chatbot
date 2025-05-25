@@ -3,6 +3,7 @@ import types
 from llm.sentiment.config import id2label
 from reasoning.lime_analysis import get_lime_explanation
 from reasoning.response_generation import generate_explainable_response
+
 __import__('pysqlite3')
 import sys, subprocess
 
@@ -99,7 +100,7 @@ if st.session_state.user_query_final:
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
 	sentiment, current_sentiment = extract_sentiment(st.session_state.user_query_history)
-	print(sentiment["label"], sentiment["score"], sentiment["empathy"] , current_sentiment)
+	print(sentiment["label"], sentiment["score"], sentiment["empathy"], current_sentiment)
 	reasoning = st.session_state.reasoning_active
 
 	# Step 2: Retrieve context (internal + external)
@@ -109,17 +110,22 @@ if st.session_state.user_query_final:
 	lime_explanation = ""
 	technical = False
 	if reasoning:
-		lime_explanation = get_lime_explanation(current_query, emotion_classifier, [id2label[i] for i in range(len(id2label))])
-
+		lime_explanation = get_lime_explanation(current_query, emotion_classifier,
+		                                        [id2label[i] for i in range(len(id2label))])
 
 	# Step 3: Construct prompt for GPT-4
-	final_prompt = augment_prompt(current_query, full_context, sentiment["label"], sentiment["score"], sentiment["empathy"], query_type, reasoning)
+	final_prompt = augment_prompt(current_query, full_context, sentiment["label"], sentiment["score"],
+	                              sentiment["empathy"], query_type, reasoning)
 	# print(final_prompt)
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
 		if reasoning:
-			explainable_response = generate_explainable_response(sentiment["label"], sentiment["score"], sentiment["empathy"],current_sentiment,current_query,external_docs,internal_docs,lime_explanation,technical,explainable_response_model, explainable_response_tokenizer)
+			explainable_response = generate_explainable_response(sentiment["label"], sentiment["score"],
+			                                                     sentiment["empathy"], current_sentiment, current_query,
+			                                                     external_docs, internal_docs, lime_explanation,
+			                                                     technical, explainable_response_model,
+			                                                     explainable_response_tokenizer)
 
 	# Save interaction
 	st.session_state.chat_history.append({"role": "user", "content": final_prompt})
