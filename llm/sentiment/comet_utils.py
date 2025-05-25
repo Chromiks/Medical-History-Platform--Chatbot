@@ -2,8 +2,8 @@ from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 import torch
 
 def load_comet_model(model_name="mismayil/comet-bart-ai2"):
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, use_auth_token=True)
+    model = AutoModelForSeq2SeqLM.from_pretrained(model_name, use_auth_token=True)
     return tokenizer, model
 
 def comet_infer(prompts, tokenizer, model, top_k=1):

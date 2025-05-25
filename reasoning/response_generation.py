@@ -4,8 +4,8 @@ from typing import List, Dict, Union
 import torch
 
 def load_explainable_response_model(model_name="Chromik/medical-chatbot-explainable-response-model"):
-    model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForSeq2SeqLM.from_pretrained(model_name, use_auth_token=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, use_auth_token=True)
     return model, tokenizer
 
 def build_model_input(
