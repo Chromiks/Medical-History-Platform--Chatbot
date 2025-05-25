@@ -1,5 +1,8 @@
 # llm/prompt_engineering.py
+from .sentiment.config import id2label
+from .sentiment.fusion import predict_emotion_and_confidence_comet
 from .sentiment.session_analysis import aggregate_session_emotions, decide_empathy
+import numpy as np
 def augment_prompt(user_input, retrieved_docs, sentiment, empathy, query_type, reasoning):
 	"""
 	Constructs a prompt using retrieved documents, sentiment, query type, and user input,
@@ -80,7 +83,15 @@ def classify_query_type(user_input):
 def extract_sentiment(user_input):
 	session_probs = aggregate_session_emotions(user_input, 0.4, 0.4)
 	dominant_emotion, score, empathy, second_dominant_emotion, second_dominant_score = decide_empathy(session_probs, 0.6)
+	if user_input:
+		last_msg = user_input[-1]
+		last_probs, _ = predict_emotion_and_confidence_comet(last_msg)
+		current_sentiment = id2label[np.argmax(last_probs)]
+	else:
+		current_sentiment = "neutral"  # default fallback
+
 	print(f"Dominant Emotion: {dominant_emotion} ({score:.3f})")
 	print(f"Second Dominant Emotion: {second_dominant_emotion} ({second_dominant_score:.3f})")
 	print(f"Empathy Triggered? {empathy}")
-	return {"label": dominant_emotion, "score": score, "empathy": empathy}  # placeholder for actual sentiment analysis logic
+	print(f"Current Sentiment (most recent message): {current_sentiment}")
+	return {"label": dominant_emotion, "score": score, "empathy": empathy,  "current_sentiment": current_sentiment }  # placeholder for actual sentiment analysis logic

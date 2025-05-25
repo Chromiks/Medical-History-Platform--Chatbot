@@ -1,6 +1,10 @@
 import types
 
-__import__('pysqlite3')
+from llm.sentiment.config import id2label
+from reasoning.lime_analysis import get_lime_explanation
+from reasoning.response_generation import generate_explainable_response
+
+#__import__('pysqlite3')
 import sys
 
 sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
@@ -30,7 +34,7 @@ from retriever.vector_store import retrieve_relevant
 from llm.prompt_engineering import augment_prompt, classify_query_type, extract_sentiment
 from llm.openai_chat import generate_chat_response
 
-emotion_tokenizer, emotion_classifier, lime_model, lime_tokenizer = load_all_models()
+emotion_tokenizer, emotion_classifier, lime_model, lime_tokenizer, explainable_response_model, explainable_response_tokenizer = load_all_models()
 # Streamlit UI setup
 st.set_page_config(page_title="Medical Assistant Chatbot", layout="centered")
 st.title("🩺 Medical Assistant Chatbot")
@@ -93,14 +97,19 @@ if st.session_state.user_query_final:
 
 	# Step 1: Analyze user intent
 	query_type = classify_query_type(current_query)
-	sentiment, score, empathy = extract_sentiment(st.session_state.user_query_history)
-	print(sentiment, score, empathy)
+	sentiment, score, empathy, current_sentiment = extract_sentiment(st.session_state.user_query_history)
+	print(sentiment, score, empathy, current_sentiment)
 	reasoning = st.session_state.reasoning_active
 
 	# Step 2: Retrieve context (internal + external)
 	internal_docs = retrieve_relevant(current_query, namespace=user_id, k=3)
 	external_docs = retrieve_relevant(current_query, "external_who_guidelines", k=5)
 	full_context = internal_docs + external_docs
+	lime_explanation = ""
+	technical = False
+	if reasoning:
+		lime_explanation = get_lime_explanation(current_query, emotion_classifier, [id2label[i] for i in range(len(id2label))])
+
 
 	# Step 3: Construct prompt for GPT-4
 	final_prompt = augment_prompt(current_query, full_context, sentiment, empathy, query_type, reasoning)
@@ -108,6 +117,8 @@ if st.session_state.user_query_final:
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
+		if reasoning:
+			explainable_response = generate_explainable_response(sentiment, score, empathy,current_sentiment,current_query,external_docs,internal_docs,lime_explanation,technical,explainable_response_model, explainable_response_tokenizer)
 
 	# Save interaction
 	st.session_state.chat_history.append({"role": "user", "content": final_prompt})
