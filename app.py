@@ -5,28 +5,50 @@ import sys, subprocess
 
 sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 
-from llm.sentiment.config import id2label
-from reasoning.lime_analysis import get_lime_explanation
-from reasoning.response_generation import generate_explainable_response
+import streamlit as st
 
-import os
+from filelock import FileLock, Timeout
 
-if not os.path.exists("init_done.flag"):
-	print("Initializing the database and downloading WHO guidelines...")
-	subprocess.run([sys.executable, "scripts/sync_who_to_s3.py"], check=True)
-	subprocess.run([sys.executable, "scripts/download_who_from_s3.py"], check=True)
-	subprocess.run([sys.executable, "scripts/index_who_guidelines.py"], check=True)
-	subprocess.run([sys.executable, "scripts/index_data.py"], check=True)
+INIT_FLAG = "init_done.flag"
+LOCK_FILE = "init.lock"
 
-	# Create a flag file to indicate initialization is done
-	open("init_done.flag", "w").close()
+
+def run_once_on_startup():
+	lock = FileLock(LOCK_FILE)
+	try:
+		# only one process can grab this lock at a time
+		with lock.acquire(timeout=1):
+			if not os.path.exists(INIT_FLAG):
+				print("🔄 Running one-time initialization…")
+				# run as modules so imports work
+				print("Initializing the database and downloading WHO guidelines...")
+				subprocess.run([sys.executable, "scripts/sync_who_to_s3.py"], check=True)
+				subprocess.run([sys.executable, "scripts/download_who_from_s3.py"], check=True)
+				subprocess.run([sys.executable, "scripts/index_who_guidelines.py"], check=True)
+				subprocess.run([sys.executable, "scripts/index_data.py"], check=True)
+				# any other one-time tasks...
+				# mark it done
+				open(INIT_FLAG, "w").close()
+			else:
+				print("✅ Initialization already done, skipping.")
+
+	except Timeout:
+		# another process is doing the init; just move on
+		pass
+
+
+# call it exactly once at import time
+run_once_on_startup()
 
 # Patch torch.classes to avoid Streamlit inspection errors
 sys.modules["torch.classes"] = types.ModuleType("torch.classes")
 
 from model_loader.load_models import load_all_models
 
-import streamlit as st
+from llm.sentiment.config import id2label
+from reasoning.lime_analysis import get_lime_explanation
+from reasoning.response_generation import generate_explainable_response
+
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -122,7 +144,8 @@ if st.session_state.user_query_final:
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
 		if reasoning:
 			explainable_response = generate_explainable_response(sentiment["label"], sentiment["score"],
-			                                                     sentiment["empathy"], sentiment["current_sentiment"], current_query,
+			                                                     sentiment["empathy"], sentiment["current_sentiment"],
+			                                                     current_query,
 			                                                     external_docs, internal_docs, lime_explanation,
 			                                                     technical, explainable_response_model,
 			                                                     explainable_response_tokenizer)

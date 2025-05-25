@@ -20,3 +20,7 @@ PyMuPDF
 
 boto3
 botocore
+
+filelock
+pathlib
+fitz
