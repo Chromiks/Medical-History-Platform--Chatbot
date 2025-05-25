@@ -143,6 +143,7 @@ if st.session_state.user_query_final:
 	# Step 4: Generate response using history
 	with st.spinner("Generating response..."):
 		response = generate_chat_response(final_prompt, chat_history=st.session_state.chat_history)
+		explainable_response = ""
 		if reasoning:
 			explainable_response = generate_explainable_response(sentiment["label"], sentiment["score"],
 			                                                     sentiment["empathy"], sentiment["current_sentiment"],
