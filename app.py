@@ -8,6 +8,7 @@ sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 import streamlit as st
 
 from filelock import FileLock, Timeout
+import os
 
 INIT_FLAG = "init_done.flag"
 LOCK_FILE = "init.lock"
