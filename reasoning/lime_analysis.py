@@ -1,6 +1,13 @@
 #reasoning/lime_analysis.py
 from lime.lime_text import LimeTextExplainer
 from transformers import T5ForConditionalGeneration, T5Tokenizer
+import os
+from dotenv import load_dotenv
+# Load environment variables
+load_dotenv()
+
+# Get Hugging Face token from environment variables
+hf_token = os.getenv("HUGGINGFACE_HUB_TOKEN")
 
 import numpy as np
 
@@ -55,8 +62,8 @@ def generate_human_readable_explanation(formatted_input,model, tokenizer):
     return tokenizer.decode(outputs[0], skip_special_tokens=True)
 
 def load_lime_model(model_name = "Chromik/t5-no-hallucination-final"):
-    model = T5ForConditionalGeneration.from_pretrained(model_name, use_auth_token=True)
-    tokenizer = T5Tokenizer.from_pretrained(model_name, use_auth_token=True)
+    model = T5ForConditionalGeneration.from_pretrained(model_name, use_auth_token=hf_token)
+    tokenizer = T5Tokenizer.from_pretrained(model_name, use_auth_token=hf_token)
     return model, tokenizer
 
 
