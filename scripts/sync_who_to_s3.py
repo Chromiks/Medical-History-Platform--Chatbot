@@ -1,4 +1,5 @@
 import os
+import random
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +26,7 @@ AWS_SECRET_ACCESS_KEY = os.getenv("WHO_S3_SECRET_ACCESS_KEY")
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def upload_to_s3(url, bucket, s3_client, max_retries=3, delay=5):
+def upload_to_s3(url, bucket, s3_client, max_retries=3, delay=30):
 	"""
 	Downloads a file from `url` if missing in S3 bucket, then uploads it.
 	"""
@@ -44,14 +45,17 @@ def upload_to_s3(url, bucket, s3_client, max_retries=3, delay=5):
 	for attempt in range(1, max_retries + 1):
 		try:
 			print(f"📥 Downloading {url} (attempt {attempt})")
-			resp = requests.get(url, stream=True)
+			resp = requests.get(url, stream=True,
+			                    headers={"User-Agent": "Mozilla/5.0 (compatible; MyBot/1.0; +https://example.com/bot)"}
+			                    )
 			resp.raise_for_status()
 			data = resp.content
 			break
 		except Exception as e:
 			print(f"Download error: {e}")
 			if attempt < max_retries:
-				time.sleep(delay)
+				sleep_time = delay * (2 ** attempt) + random.uniform(0, delay)
+				time.sleep(sleep_time)
 			else:
 				return
 	# Upload to S3
@@ -69,11 +73,14 @@ def main():
 		print("Please set WHO_S3_BUCKET environment variable.")
 		sys.exit(1)
 
-	# List of WHO PDF URLs
-	who_pdf_urls = [
-		"https://apps.who.int/iris/bitstream/handle/10665/344424/9789240033986-eng.pdf",
-		# add more as needed
-	]
+	# load all URLs from download_urls.txt (one per line)
+	url_file = Path(__file__).resolve().parent.parent / "data" / "download_urls.txt"
+	try:
+		with open(url_file, "r", encoding="utf-8") as f:
+			who_pdf_urls = [line.strip() for line in f if line.strip()]
+	except FileNotFoundError:
+		print(f"❌ URL file not found: {url_file}")
+		return
 
 	s3 = boto3.client(
 		's3',
