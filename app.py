@@ -1,14 +1,13 @@
+import os
+# __import__('pysqlite3')
+import subprocess
+import sys
 import types
 
-__import__('pysqlite3')
-import sys, subprocess
-
-sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
-
 import streamlit as st
-
 from filelock import FileLock, Timeout
-import os
+
+# sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
 
 INIT_FLAG = "init_done.flag"
 LOCK_FILE = "init.lock"
@@ -169,15 +168,15 @@ if st.session_state.response_history:
 	for i, (question, answer, explanation, context) in enumerate(reversed(st.session_state.response_history)):
 		with st.container():
 			st.markdown(
-				f"<div style='background-color:#1f2937; color:#ffffff; padding:10px; border-radius:8px;'><strong>User:</strong> {question}</div>",
+				f"<div style='background-color:#1f2937; color:#ffffff; padding:14px 12px; border-radius:10px; margin-bottom:8px;'><strong>User:</strong> {question}</div>",
 				unsafe_allow_html=True
 			)
 			st.markdown(
-				f"<div style='background-color:#374151; color:#d1fae5; padding:10px; border-radius:8px; margin-top:5px;'><strong>Assistant:</strong> {answer}</div>",
+				f"<div style='background-color:#2d3748; color:#d1fae5; padding:14px 12px; border-radius:10px; margin-top:6px; margin-bottom:6px;'><strong>Assistant:</strong> {answer}</div>",
 				unsafe_allow_html=True
 			)
 			st.markdown(
-				f"<div style='background-color:#374151; color:#d1fae5; padding:10px; border-radius:8px; margin-top:5px;'><strong>Explanation:</strong> {explanation}</div>",
+				f"<div style='background-color:#374151; color:#fbbf24; padding:14px 12px; border-radius:10px; margin-top:6px; margin-bottom:8px;'><strong>Explanation:</strong> {explanation}</div>",
 				unsafe_allow_html=True
 			)
 			with st.expander("Context Used", expanded=False):
