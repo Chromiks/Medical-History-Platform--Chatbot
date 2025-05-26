@@ -47,7 +47,7 @@ sys.modules["torch.classes"] = types.ModuleType("torch.classes")
 from model_loader.load_models import load_all_models
 
 from llm.sentiment.config import id2label
-from reasoning.lime_analysis import get_lime_explanation
+from reasoning.lime_analysis import explain_with_lime_and_llm
 from reasoning.response_generation import generate_explainable_response
 
 from dotenv import load_dotenv
@@ -131,10 +131,10 @@ if st.session_state.user_query_final:
 	external_docs = retrieve_relevant(current_query, "external_who_guidelines", k=5)
 	full_context = internal_docs + external_docs
 	lime_explanation = ""
-	technical = False
+	technical = True
 	if reasoning:
-		lime_explanation = get_lime_explanation(current_query, emotion_classifier,
-		                                        [id2label[i] for i in range(len(id2label))])
+		lime_explanation = explain_with_lime_and_llm(current_query, emotion_classifier,
+		                                        [id2label[i] for i in range(len(id2label))],id2label,lime_model,lime_tokenizer)
 
 	# Step 3: Construct prompt for GPT-4
 	final_prompt = augment_prompt(current_query, full_context, sentiment["label"], sentiment["score"],

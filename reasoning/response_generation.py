@@ -30,93 +30,80 @@ def build_model_input(
 		lime_emotion_sentence: str,
 		technical: bool
 ) -> dict:
-	"""
-	Constructs the input dictionary for the chatbot model.
+    # Tone instruction logic
+    tone_map = {
+        "SADNESS": "Speak gently, acknowledge the user's feelings, and offer emotional support. help them feel understood",
+        "FEAR": "Be calming and reassuring. Help reduce anxiety and offer clear next steps",
+        "ANGER": "Remain calm and respectful. Show understanding and offer constructive help. Avoid escalating the situation",
+    }
 
-	Parameters:
-	- sentiment: dict with 'label' (overall sentiment)
-	- score: float, confidence for overall sentiment
-	- empathy: bool, whether empathy is needed
-	- current_sentiment: str, sentiment of the latest message
-	- sentence: str, the user query
-	- user_id: str, for retrieving internal documents
-	- lime_emotion_sentence: str, explanation of emotional reasoning
-	- technical: bool, whether to generate a technical explanation
+    tone_instruction = (
+        tone_map.get(sentiment.upper())
+        if empathy and sentiment.upper() in tone_map
+        else "Use a professional and informative tone and maintain a clear and supportive tone."
+    )
 
-	Returns:
-	- dict ready to be passed to the chatbot model
-	"""
+    # Format sources only (no text)
+    sources = [
+        {
+            "url": doc.get("metadata", {}).get("url", "N/A"),
+            "page": doc.get("metadata", {}).get("page", "unknown")
+        }
+        for doc in external_docs
+    ]
+    seen = set()
+    unique_sources = []
+    for s in sources:
+        key = (s["url"], s["page"])
+        if key not in seen:
+            unique_sources.append(s)
+            seen.add(key)
+    internal_text = " ".join([doc.get("text", "") for doc in internal_docs])
 
-	# Determine tone instruction
-	if empathy:
-		tone_map = {
-			"SADNESS": "Speak gently, acknowledge the user's feelings, and offer emotional support. help them feel understood.",
-			"FEAR": "Be calming and reassuring. Help reduce anxiety and offer clear next steps.",
-			"ANGER": "Remain calm and respectful. Show understanding and offer constructive help. Avoid escalating the situation.",
-		}
-		tone_instruction = tone_map.get(sentiment.upper(), "Use a professional tone.")
-	else:
-		tone_instruction = "Use a professional and informative tone and maintain a clear and supportive tone."
-
-	# Format document text
-	external_text = " ".join([doc["text"] for doc in external_docs])
-	internal_text = " ".join([doc["text"] for doc in internal_docs])
-
-	# Format sources from external documents
-	sources = []
-	for doc in external_docs:
-		meta = doc.get("metadata", {})
-		if meta:
-			sources.append({
-				"url": meta.get("url", "N/A"),
-				"page": meta.get("page", "unknown")
-			})
-
-	# Compose input dictionary
-	model_input = {
-		"Current sentiment": current_sentiment,
-		"Overall sentiment": {"label": sentiment, "score": score},
-		"empathy needed": empathy,
-		"tone instruction": tone_instruction,
-		"Sentence": sentence,
-		"external documents": external_text,
-		"internal documents": internal_text,
-		"Lime emotion sentence": lime_emotion_sentence,
-		"Sources": sources,
-		"Technical": technical
-	}
-
-	return model_input
+    return {
+        "Current sentiment": current_sentiment,
+        "Overall sentiment": {"label": sentiment, "score": score},
+        "empathy needed": empathy,
+        "tone instruction": tone_instruction,
+        "Sentence": sentence,
+        "external documents": "",  # always blank in input
+        "internal documents": internal_text,
+        "Lime emotion sentence": lime_emotion_sentence,
+        "Sources": unique_sources,
+        "Technical": technical
+    }
 
 
 def preprocess_chatbot_input(example: dict) -> str:
-	"""
-	Converts the structured model input dictionary into a formatted prompt string
-	suitable for the language model to process.
-	"""
+    sources = example.get("Sources", [])
+    formatted_sources = "\n".join(
+        [f"- Page {src.get('page', '?')}: {src.get('url', 'N/A')}" for src in sources]
+    ) if sources else "N/A"
 
-	sources = example.get("Sources", [])
-	formatted_sources = "\n".join(
-		[f"- Page {src.get('page', '?')}: {src.get('url', 'N/A')}" for src in sources]
-	) if sources else "N/A"
+    external_context_line = "To find out more about the medical context, press the button below labelled “Context Used.”"
 
-	prompt = "\n".join([
-		f"### Current sentiment: {example.get('Current sentiment', 'N/A')}",
-		f"### Overall sentiment: {example.get('Overall sentiment', 'N/A')}",
-		f"### Empathy needed: {example.get('empathy needed', False)}",
-		f"### Query type: {example.get('query type', 'N/A')}",  # optional, might be missing
-		f"### Sentence: {example.get('Sentence', '')}",
-		f"### External context: {example.get('external documents', '')}",
-		f"### Internal context: {example.get('internal documents', '')}",
-		f"### Tone instruction: {example.get('tone instruction', '')}",
-		f"### LIME emotion: {example.get('Lime emotion sentence', '')}",
-		f"### LIME query: {example.get('Lime query type sentence', 'N/A')}",  # optional
-		f"### Technical: {example.get('Technical', False)}",
-		f"### Sources:\n{formatted_sources}"
-	])
+    # 🆕 Strong early signal
+    intro_line = (
+        "Please generate a detailed and technical explanation of the situation."
+        if example.get("Technical", False)
+        else "Please respond in a casual and friendly tone to explain things simply."
+    )
 
-	return prompt
+    prompt = "\n".join([
+        intro_line,  # must be very first
+        f"### Response style: {'Detailed and formal (technical explanation)' if example.get('Technical', False) else 'Conversational and friendly (non-technical explanation)'}",
+        f"### Current sentiment: {example.get('Current sentiment', 'N/A')}",
+        f"### Overall sentiment: {example.get('Overall sentiment', 'N/A')}",
+        f"### Empathy needed: {example.get('empathy needed', False)}",
+        f"### Sentence: {example.get('Sentence', '')}",
+        f"### External context: {external_context_line}",
+        f"### Internal context: {example.get('internal documents', '')}",
+        f"### Tone instruction: {example.get('tone instruction', '')}",
+        f"### LIME emotion: {example.get('Lime emotion sentence', '')}",
+        f"### Sources:\n{formatted_sources}"
+    ])
 
+    return prompt
 
 def generate_explainable_response(
 		sentiment: str,
@@ -132,11 +119,11 @@ def generate_explainable_response(
 		tokenizer,
 ) -> str:
 	"""
-	Generates a model response using explainable input structure.
+    Generates a model response using explainable input structure.
 
-	Returns:
-		str: The chatbot model's generated response.
-	"""
+    Returns:
+        str: The chatbot model's generated response.
+    """
 
 	# Step 1: Build the structured input dict
 	model_input = build_model_input(
@@ -154,12 +141,26 @@ def generate_explainable_response(
 	# Step 2: Convert structured dict to prompt
 	prompt = preprocess_chatbot_input(model_input)
 
+	# 🔍 Show the actual input going to the model
+	print("\n====== PROMPT TO MODEL ======\n")
+	print(prompt)
+	print("\n=============================\n")
+
 	# Step 3: Tokenize and run model
 	inputs = tokenizer(prompt, return_tensors="pt", truncation=True).to(model.device)
 
 	with torch.no_grad():
-		output_tokens = model.generate(**inputs)
+		output_tokens = model.generate(
+			**inputs,
+			max_new_tokens=512,
+			early_stopping=True,
+			num_beams=4
+		)
 
 	response = tokenizer.decode(output_tokens[0], skip_special_tokens=True)
+
+	print("\n====== MODEL RESPONSE ======\n")
 	print(response)
+	print("\n=============================\n")
+
 	return response

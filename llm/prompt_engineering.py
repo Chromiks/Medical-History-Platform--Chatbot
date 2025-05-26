@@ -14,62 +14,66 @@ def augment_prompt(user_input, retrieved_docs, sentiment, score, empathy, query_
 	# Tone instructions based on sentiment
 	if empathy:
 		tone_map = {
-			"sadness": "Speak gently, acknowledge the user's feelings, and offer emotional support. help them feel understood.",
+			"sadness": "Speak gently, acknowledge the user's feelings, and offer emotional support. Help them feel understood.",
 			"fear": "Be calming and reassuring. Help reduce anxiety and offer clear next steps.",
 			"anger": "Remain calm and respectful. Show understanding and offer constructive help. Avoid escalating the situation.",
 		}
-		tone_instruction = tone_map.get(sentiment.upper(), "Use a professional tone.")
+		tone_instruction = tone_map.get(sentiment.lower(), "Use a professional and clear tone while being supportive.")
 	else:
-		tone_instruction = "Use a professional and informative tone and maintain a clear and supportive tone."
+		tone_instruction = "Use a professional and informative tone while maintaining clarity and supportiveness."
 
-	# Reasoning instructions
+	# Reasoning prompt
 	if reasoning:
 		prompt = f"""
-	You are a helpful and knowledgeable medical assistant. Your job is to assist a patient using the information provided from their medical history and relevant external knowledge.
+You are a knowledgeable and compassionate medical assistant. You are helping a patient who has described their symptoms or concerns.
 
-	Analyze the provided context and do the following:
-	1. List any medically relevant details about the patient or case found in the context.
-	2. Based on these details, think step-by-step and explain the condition or answer the user's question in a clear and logical manner.
-	3. If appropriate, suggest any next actions or recommendations the user should consider.
-	4. If the context does not provide enough information, state that explicitly.
+Using the **context provided**, follow this structure when answering:
 
-	Always respond in the following order:
-	- Relevant Patient Details (if available)
-	- Step-by-Step Reasoning
-	- Suggested Actions (if applicable)
+### Step-by-Step Response
 
-	Use the tone specified.
+1. **Reason through the user’s concern step by step**, using the medical context and patient history.
+2. Focus on explaining how symptoms, history, and conditions are medically connected.
+3. Keep your explanation accessible, but medically grounded. Use clear and respectful language.
+4. If there are actionable next steps (tests, appointments, monitoring), list them in a section titled **"Suggested Actions"**.
 
-	---
-	Context:
-	{context}
+### Important Guidelines
+- **Avoid repeating the full patient record**; it will be shared separately if needed.
+- **Do not restate** the user's question unless clarification is required.
+- Use the tone provided below to guide your delivery.
+---
+**Medical Context:**
+{context}
 
-	Sentiment: {sentiment} ({score})
-	Query Type: {query_type}
-	Tone: {tone_instruction}
-	---
+**Sentiment**: {sentiment} ({score})
+**Tone**: {tone_instruction}
+**Query Type**: {query_type}
+---
+**User Question**:{user_input}
 
-	User Question:
-	{user_input}
+### Response:
+""".strip()
 
-	Response:
-		""".strip()
 	else:
 		prompt = f"""
-	You are a medical assistant helping a patient based on their history and medical knowledge.
+You are a compassionate and knowledgeable medical assistant. A patient has shared their concern, and your role is to provide clear, supportive, and informative help based on the medical context.
 
-	Context:
-	{context}
+Please follow these guidelines:
 
-	Sentiment: {sentiment} ({score})
-	Query Type: {query_type}
-	Tone: {tone_instruction}
+- Be concise and helpful, but also emotionally supportive when needed.
+- Consider the patient's emotional state: they are feeling **{sentiment.lower()}** (confidence: {score}).
+- Use the tone below to frame your message appropriately.
+- If appropriate, offer comforting words or reassurance before diving into advice.
+- It's okay to acknowledge uncertainty gently, but aim to be as informative as possible.
+---
+**Medical Context:**
+{context}
 
-	User Question:
-	{user_input}
+**Tone**: {tone_instruction}
+**Query Type**: {query_type}
+**User Question**:{user_input}
 
-	Answer the user clearly and concisely, based on the context above. If unsure, say so.
-    	""".strip()
+### Response:
+""".strip()
 
 	return prompt
 
