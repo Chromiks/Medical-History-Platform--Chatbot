@@ -74,7 +74,7 @@ def build_model_input(
     }
 
 
-def preprocess_chatbot_input(example: dict) -> str:
+def preprocess_model_input(example: dict) -> str:
     sources = example.get("Sources", [])
     formatted_sources = "\n".join(
         [f"- Page {src.get('page', '?')}: {src.get('url', 'N/A')}" for src in sources]
@@ -139,7 +139,7 @@ def generate_explainable_response(
 	)
 
 	# Step 2: Convert structured dict to prompt
-	prompt = preprocess_chatbot_input(model_input)
+	prompt = preprocess_model_input(model_input)
 
 	# 🔍 Show the actual input going to the model
 	print("\n====== PROMPT TO MODEL ======\n")
