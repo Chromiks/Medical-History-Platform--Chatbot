@@ -1,6 +1,6 @@
-# Project Title
+# AI-Powered Medical History Platform
 
-A brief description of your project.
+A Retrieval-Augmented Generation (RAG) chatbot that answers personalized medical-history questions by grounding an LLM in WHO clinical guidelines. Built as a proof-of-concept under Microsoft's Bachelor Sponsorship Program, mentored by two Microsoft engineers.
 
 ## Features
 
@@ -14,8 +14,8 @@ A brief description of your project.
 ### 1. Clone the repository
 
 ```sh
-git clone https://github.com/yourusername/your-repo.git
-cd your-repo
+git clone https://github.com/AlySerry0/Medical-History-Platform---Chatbot.git
+cd Medical-History-Platform---Chatbot
 ```
 
 ### 2. Create a virtual environment
@@ -73,4 +73,4 @@ python scripts/downloadWHO.py
 
 ## License
 
-MIT License (or your chosen license)
+MIT License
